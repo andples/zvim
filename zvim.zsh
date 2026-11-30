@@ -18,6 +18,9 @@
 #                           only happens if you stop after c, d or y.
 #   ZVIM_PROMPT_REDRAW=1    redraw the prompt on mode switches (for a prompt that shows the
 #                           mode, like starship's vimcmd_symbol). Off by default: it's slow.
+#   ZVIM_CLIPBOARD_CMD      what normal-mode yanks (y, yy, Y, y in visual) are piped to, so
+#                           they reach the system clipboard. Default: pbcopy, wl-copy, xclip
+#                           or xsel, whichever exists. Set it empty to keep yanks in zsh.
 
 [[ -o interactive ]] || return 0
 (( ${+_zvim_loaded} )) && return 0
@@ -74,10 +77,34 @@ KEYTIMEOUT=1
   bindkey -M vicmd ys add-surround
   bindkey -M visual S add-surround
 
+  # Yanks also go to the system clipboard. Only these widgets are wrapped (normal and visual
+  # mode); insert mode is untouched. Deletes (d, x, c) stay in zsh, as vim's do.
+  if [[ ${ZVIM_CLIPBOARD_CMD-auto} != '' ]]; then
+    for widget in vi-yank vi-yank-whole-line vi-yank-eol; do zle -N $widget _zvim_yank; done
+  fi
+
   # Ctrl-X Ctrl-E opens the line in $EDITOR, in either mode
   zle -N edit-command-line
   bindkey -M viins '^X^E' edit-command-line
   bindkey -M vicmd '^X^E' edit-command-line
+}
+
+# Run zsh's own yank, then hand the yanked text to the clipboard command in the background,
+# so a slow clipboard never holds up the line.
+_zvim_yank() {
+  zle .$WIDGET -- "$@" || return
+  # Found at the first yank, not at startup: looking up a command makes zsh scan all of
+  # $PATH (~3ms)
+  if (( ! ${+ZVIM_CLIPBOARD_CMD} )); then
+    if (( $+commands[pbcopy] )); then ZVIM_CLIPBOARD_CMD=pbcopy
+    elif [[ -n $WAYLAND_DISPLAY ]] && (( $+commands[wl-copy] )); then ZVIM_CLIPBOARD_CMD=wl-copy
+    elif [[ -n $DISPLAY ]] && (( $+commands[xclip] )); then ZVIM_CLIPBOARD_CMD='xclip -selection clipboard'
+    elif [[ -n $DISPLAY ]] && (( $+commands[xsel] )); then ZVIM_CLIPBOARD_CMD='xsel --clipboard --input'
+    else typeset -g ZVIM_CLIPBOARD_CMD=
+    fi
+  fi
+  [[ -n $CUTBUFFER && -n $ZVIM_CLIPBOARD_CMD ]] && { print -rn -- $CUTBUFFER | eval $ZVIM_CLIPBOARD_CMD } &!
+  return 0
 }
 
 # --- Mode switches: cursor shape and key timeout ---

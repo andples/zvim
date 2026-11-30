@@ -46,6 +46,7 @@ plus:
 |---|---|
 | `ci"` `da(` `yi[` ... | text objects for quotes and brackets |
 | `cs"'` `ds"` `ys<motion>"`, `S"` in visual | surround |
+| `y` `yy` `Y`, `y` in visual | also copy to the system clipboard |
 | `i` `a` `I` `A` | back to insert |
 
 ## Options
@@ -54,6 +55,9 @@ Set them before sourcing.
 
 - `ZVIM_NORMAL_KEYTIMEOUT` (default 40): how long normal mode waits for the 2nd key of
   `cs`/`ds`/`ys`, in 1/100 s.
+- `ZVIM_CLIPBOARD_CMD`: what yanks are piped to. Found at the first yank: `pbcopy`,
+  `wl-copy`, `xclip` or `xsel`. Set it empty to keep yanks inside zsh. Deletes (`d`, `x`,
+  `c`) never touch the clipboard, as in vim.
 - `ZVIM_PROMPT_REDRAW=1`: redraw the prompt on mode switches, for a prompt that shows
   the mode (starship's `vimcmd_symbol`). Off by default because it's slow.
 

@@ -7,6 +7,7 @@ SOCK=zvimtest-$$
 HOMEDIR=$(mktemp -d)
 cat > "$HOMEDIR/.zshrc" <<EOF
 PS1='> '
+ZVIM_CLIPBOARD_CMD='cat > $HOMEDIR/clip'
 source "$DIR/zvim.zsh"
 EOF
 pass=0 fail=0
@@ -40,6 +41,19 @@ keys 'echo "a b"'; esc; keys c i '"'; keys z Enter;         check 'ci" (text obj
 keys 'echo "a b"'; esc; keys h c s '"' "'"; keys Enter;      check "cs\"' (surround)" "a b"
 keys 'echo (x)'; esc; keys d s ')'; keys Enter;              check "ds) (surround)" "x"
 keys 'echo hi'; keys C-a; keys 'X'; keys C-e; keys 'Y' Enter; check "Ctrl-A / Ctrl-E" "zsh: command not found: Xecho"
+
+# clipcheck NAME EXPECTED: what reached the clipboard command
+clipcheck() {
+  sleep 0.3
+  got=$(cat "$HOMEDIR/clip" 2>/dev/null); rm -f "$HOMEDIR/clip"
+  if [ "$got" = "$2" ]; then pass=$((pass+1)); echo "ok   $1"
+  else fail=$((fail+1)); echo "FAIL $1: expected [$2], got [$got]"; fi
+  tm send-keys -t t C-c; sleep 0.1; tm send-keys -t t 'clear' Enter; sleep 0.2
+}
+keys 'echo one two'; esc; keys b y w;                       clipcheck "yw reaches the clipboard" "two"
+keys 'echo one two'; esc; keys y y;                         clipcheck "yy reaches the clipboard" "echo one two"
+keys 'echo one two'; esc; keys 0 v e y;                     clipcheck "y in visual reaches the clipboard" "echo"
+keys 'echo one two'; esc; keys b d w;                       clipcheck "dw stays out of the clipboard" ""
 
 tm kill-server 2>/dev/null; rm -rf "$HOMEDIR"
 echo "$pass passed, $fail failed"
