@@ -1,4 +1,4 @@
-# zvim: vim keys for the zsh command line, with no lag.
+# zvim: vim keybindings for the zsh command line.
 #
 # Insert mode is where you live: every line starts there, and the usual editing keys work
 # in it (Option-Backspace, Option-b/f, Ctrl-A/E/W/U/K). Esc gives a sticky normal mode for
